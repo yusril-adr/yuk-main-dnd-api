@@ -59,6 +59,7 @@ export class PaginateUserJoinedStoriesItemOutput implements TPaginateUserJoinedS
       this.createdBy = {
         id: payload.createdBy.id,
         displayName: payload.createdBy.displayName,
+        username: payload.createdBy.username ?? null,
         avatarUrl: avatarCreatorUrl,
       };
     }

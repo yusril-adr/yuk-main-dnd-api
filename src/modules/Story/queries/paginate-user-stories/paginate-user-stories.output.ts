@@ -55,6 +55,7 @@ export class PaginateUserStoriesItemOutput implements TPaginateUserStoriesItemOu
       this.createdBy = {
         id: payload.createdBy.id,
         displayName: payload.createdBy.displayName,
+        username: payload.createdBy.username ?? null,
         avatarUrl: avatarCreatorUrl,
       };
     }
