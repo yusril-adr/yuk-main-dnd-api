@@ -8,6 +8,7 @@ import { UserPointLog } from '@entities/main/iam/user-point-log.entity';
 import { RoleModule } from '@modules/Iam/Role/role.module';
 import { UserModule } from '@modules/Iam/User/user.module';
 import { AuthController } from './controllers/auth.controller';
+import { MasterAuthController } from './controllers/master-auth.controller';
 import { AuthService } from './services/auth.service';
 import { RefreshTokenService } from './services/refresh-token.service';
 import { LoginHandler } from './commands/login/login.handler';
@@ -17,6 +18,8 @@ import { SwitchRoleHandler } from './commands/switch-role/switch-role.handler';
 import { RequestDmHandler } from './commands/request-dm/request-dm.handler';
 import { UpdateProfileHandler } from './commands/update-profile/update-profile.handler';
 import { UpdatePasswordHandler } from './commands/update-password/update-password.handler';
+import { CleanupRefreshTokensHandler } from './commands/master/cleanup-refresh-tokens/cleanup-refresh-tokens.handler';
+import { RefreshTokenCleanupScheduler } from './schedulers/refresh-token-cleanup.scheduler';
 import { GetMeHandler } from './queries/get-me/get-me.handler';
 import { PaginateMyExperiencePointsHandler } from './queries/paginate-my-experience-points/paginate-my-experience-points.handler';
 import { PaginateMyPointsHandler } from './queries/paginate-my-points/paginate-my-points.handler';
@@ -29,6 +32,7 @@ const commandHandlers = [
   RequestDmHandler,
   UpdateProfileHandler,
   UpdatePasswordHandler,
+  CleanupRefreshTokensHandler,
 ];
 const queryHandlers = [
   GetMeHandler,
@@ -43,10 +47,11 @@ const queryHandlers = [
     UserModule,
     CqrsModule,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, MasterAuthController],
   providers: [
     AuthService,
     RefreshTokenService,
+    RefreshTokenCleanupScheduler,
     ...commandHandlers,
     ...queryHandlers,
   ],
