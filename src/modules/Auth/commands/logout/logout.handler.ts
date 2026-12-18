@@ -7,6 +7,6 @@ export class LogoutHandler implements ICommandHandler<LogoutCommand> {
   constructor(private readonly authService: AuthService) {}
 
   async execute(command: LogoutCommand): Promise<void> {
-    await this.authService.logout(command.payload);
+    await this.authService.logout(command.refreshToken);
   }
 }

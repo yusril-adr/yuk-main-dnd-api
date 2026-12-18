@@ -11,6 +11,6 @@ export class RefreshTokenHandler implements ICommandHandler<
   constructor(private readonly authService: AuthService) {}
 
   async execute(command: RefreshTokenCommand): Promise<LoginOutput> {
-    return this.authService.refresh(command.payload);
+    return this.authService.refresh(command.refreshToken);
   }
 }
