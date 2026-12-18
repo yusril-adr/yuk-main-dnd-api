@@ -4,6 +4,7 @@ import * as jwt from 'jsonwebtoken';
 import {
   ForbiddenException,
   Injectable,
+  InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -411,8 +412,21 @@ export class AuthService {
     };
   }
 
+  private getRefreshTokenKey(): string {
+    const key = this.configService.get<string>('REFRESH_TOKEN_KEY')?.trim();
+    if (!key) {
+      throw new InternalServerErrorException(
+        'REFRESH_TOKEN_KEY is not configured',
+      );
+    }
+    return key;
+  }
+
   private hashRefreshToken(token: string): string {
-    return crypto.createHash('sha256').update(token).digest('hex');
+    return crypto
+      .createHmac('sha256', this.getRefreshTokenKey())
+      .update(token)
+      .digest('hex');
   }
 }
 
