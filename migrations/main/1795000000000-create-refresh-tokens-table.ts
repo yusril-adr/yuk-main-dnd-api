@@ -19,9 +19,7 @@ export class CreateRefreshTokensTable1795000000000 implements MigrationInterface
     await queryRunner.query(
       `ALTER TABLE "refresh_tokens" DROP CONSTRAINT "FK_refresh_tokens_user_id"`,
     );
-    await queryRunner.query(
-      `DROP INDEX "public"."IDX_refresh_tokens_user_id"`,
-    );
+    await queryRunner.query(`DROP INDEX "public"."IDX_refresh_tokens_user_id"`);
     await queryRunner.query(`DROP TABLE "refresh_tokens"`);
   }
 }
