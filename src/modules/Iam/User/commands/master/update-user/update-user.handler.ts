@@ -8,6 +8,7 @@ import { FileStatusEnum } from '@modules/Global/enum/file-status.enum';
 import { UserRepository } from '../../../repositories/user.repository';
 import { UserService } from '../../../services/user.service';
 import { UpdateUserCommand } from './update-user.command';
+import { RefreshTokenService } from '@modules/Auth/services/refresh-token.service';
 
 @CommandHandler(UpdateUserCommand)
 export class UpdateUserHandler implements ICommandHandler<UpdateUserCommand> {
@@ -15,6 +16,7 @@ export class UpdateUserHandler implements ICommandHandler<UpdateUserCommand> {
     private readonly dataSource: DataSource,
     private readonly userRepository: UserRepository,
     private readonly userService: UserService,
+    private readonly refreshTokenService: RefreshTokenService,
   ) {}
 
   async execute(command: UpdateUserCommand): Promise<void> {
@@ -107,6 +109,10 @@ export class UpdateUserHandler implements ICommandHandler<UpdateUserCommand> {
           if (roleIds.length) {
             await this.userService.assignRoles(manager, result, roleIds);
           }
+        }
+
+        if (hashedPassword !== undefined) {
+          await this.refreshTokenService.revokeAllForUser(id, manager);
         }
       });
     } catch (error) {

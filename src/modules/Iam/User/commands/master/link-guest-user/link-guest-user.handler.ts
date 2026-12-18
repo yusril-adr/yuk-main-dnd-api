@@ -11,6 +11,7 @@ import { StoryMemberStatusEnum } from '@modules/Story/enums/story-member-status.
 import { UserBalanceService } from '../../../services/user-balance.service';
 import { UserRepository } from '../../../repositories/user.repository';
 import { LinkGuestUserCommand } from './link-guest-user.command';
+import { RefreshTokenService } from '@modules/Auth/services/refresh-token.service';
 
 @CommandHandler(LinkGuestUserCommand)
 export class LinkGuestUserHandler implements ICommandHandler<
@@ -21,6 +22,7 @@ export class LinkGuestUserHandler implements ICommandHandler<
     private readonly dataSource: DataSource,
     private readonly userRepository: UserRepository,
     private readonly userBalanceService: UserBalanceService,
+    private readonly refreshTokenService: RefreshTokenService,
   ) {}
 
   async execute(command: LinkGuestUserCommand): Promise<User> {
@@ -75,6 +77,7 @@ export class LinkGuestUserHandler implements ICommandHandler<
       guestEntity.mergedIntoUser = { id: targetUserId } as User;
       await userRepo.save(guestEntity);
       await userRepo.softDelete(guestId);
+      await this.refreshTokenService.revokeAllForUser(guestId, manager);
     });
 
     const updated = await this.userRepository.findOne({

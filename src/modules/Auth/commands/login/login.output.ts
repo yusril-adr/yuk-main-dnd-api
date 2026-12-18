@@ -6,12 +6,16 @@ export class LoginOutput extends UserEntityDto {
   selectedRole: RoleEntityDto | null;
   accessToken: string;
   accessTokenExpiredAt: string;
+  refreshToken?: string;
+  refreshTokenExpiredAt?: string;
 
   constructor(payload: {
     user: User;
     selectedRole: string | null;
     accessToken: string;
     accessTokenExpiredAt: string;
+    refreshToken?: string;
+    refreshTokenExpiredAt?: string;
     avatarUrl?: string;
   }) {
     super();
@@ -21,6 +25,8 @@ export class LoginOutput extends UserEntityDto {
       : null;
     this.accessToken = payload.accessToken;
     this.accessTokenExpiredAt = payload.accessTokenExpiredAt;
+    this.refreshToken = payload.refreshToken;
+    this.refreshTokenExpiredAt = payload.refreshTokenExpiredAt;
     this.avatarUrl = payload.avatarUrl;
   }
 
@@ -29,6 +35,8 @@ export class LoginOutput extends UserEntityDto {
     selectedRole: string | null;
     accessToken: string;
     accessTokenExpiredAt: string;
+    refreshToken?: string;
+    refreshTokenExpiredAt?: string;
     avatarUrl?: string;
   }): LoginOutput {
     return new LoginOutput(payload);

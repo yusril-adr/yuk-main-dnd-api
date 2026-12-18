@@ -30,6 +30,8 @@ import { PaginateUserExperiencePointsHandler } from './queries/master/paginate-u
 import { PaginateUserPointsHandler } from './queries/master/paginate-user-points/paginate-user-points.handler';
 import { UserExpLog } from '@entities/main/iam/user-exp-log.entity';
 import { UserPointLog } from '@entities/main/iam/user-point-log.entity';
+import { RefreshToken } from '@entities/main/iam/refresh-token.entity';
+import { RefreshTokenService } from '@modules/Auth/services/refresh-token.service';
 
 const commandHandlers = [
   CreateUserHandler,
@@ -63,6 +65,7 @@ const queryHandlers = [
       RolePermission,
       Permission,
       File,
+      RefreshToken,
     ]),
     CqrsModule,
   ],
@@ -71,6 +74,7 @@ const queryHandlers = [
     UserRepository,
     UserService,
     UserBalanceService,
+    RefreshTokenService,
     ...commandHandlers,
     ...queryHandlers,
   ],
