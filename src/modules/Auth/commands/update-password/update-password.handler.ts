@@ -3,6 +3,7 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { UserRepository } from '@modules/Iam/User/repositories/user.repository';
 import { UserService } from '@modules/Iam/User/services/user.service';
+import { RefreshTokenService } from '../../services/refresh-token.service';
 import { UpdatePasswordCommand } from './update-password.command';
 
 @CommandHandler(UpdatePasswordCommand)
@@ -10,6 +11,7 @@ export class UpdatePasswordHandler implements ICommandHandler<UpdatePasswordComm
   constructor(
     private readonly userRepository: UserRepository,
     private readonly userService: UserService,
+    private readonly refreshTokenService: RefreshTokenService,
   ) {}
 
   async execute(command: UpdatePasswordCommand): Promise<void> {
@@ -38,5 +40,6 @@ export class UpdatePasswordHandler implements ICommandHandler<UpdatePasswordComm
       payload.newPassword,
     );
     await this.userRepository.save(userEntity);
+    await this.refreshTokenService.revokeAllForUser(userEntity.id);
   }
 }

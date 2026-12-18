@@ -17,6 +17,10 @@ import { PermissionEnum } from '@shared/enums/permission.enum';
 import type { TRequestUser } from '@shared/types/request.type';
 import { LoginCommand } from '../commands/login/login.command';
 import { LoginInput } from '../commands/login/login.input';
+import { RefreshTokenCommand } from '../commands/refresh-token/refresh-token.command';
+import { RefreshTokenInput } from '../commands/refresh-token/refresh-token.input';
+import { LogoutCommand } from '../commands/logout/logout.command';
+import { LogoutInput } from '../commands/logout/logout.input';
 import { SwitchRoleCommand } from '../commands/switch-role/switch-role.command';
 import { SwitchRoleInput } from '../commands/switch-role/switch-role.input';
 import { RequestDmCommand } from '../commands/request-dm/request-dm.command';
@@ -48,6 +52,29 @@ export class AuthController {
     return wrapper.response({
       data: output,
       message: 'Login By Password successfully',
+    });
+  }
+
+  @Post('refresh')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async refresh(@Body() payload: RefreshTokenInput) {
+    const output = await this.commandBus.execute(
+      new RefreshTokenCommand(payload),
+    );
+    return wrapper.response({
+      data: output,
+      message: 'Token refreshed successfully',
+    });
+  }
+
+  @Post('logout')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async logout(@Body() payload: LogoutInput) {
+    await this.commandBus.execute(new LogoutCommand(payload));
+    return wrapper.response({
+      message: 'Logout successfully',
     });
   }
 
