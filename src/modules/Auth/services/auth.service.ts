@@ -1,4 +1,5 @@
 import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 import * as jwt from 'jsonwebtoken';
 import {
   ForbiddenException,
@@ -6,6 +7,18 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
+import {
+  DataSource,
+  EntityManager,
+  IsNull,
+  LessThan,
+  Repository,
+} from 'typeorm';
+import { RefreshToken } from '@entities/main/iam/refresh-token.entity';
+import { RefreshTokenInput } from '../commands/refresh-token/refresh-token.input';
+import { LogoutInput } from '../commands/logout/logout.input';
+import { RefreshTokenService } from './refresh-token.service';
 import { TJWTPayload } from '@shared/types/jwt-payload.type';
 import dayjs from '@shared/utils/dayjs';
 import { RolePermissionRepository } from '@modules/Iam/Role/repositories/role-permission.repository';
@@ -24,6 +37,10 @@ export class AuthService {
     private readonly rolePermissionRepository: RolePermissionRepository,
     private readonly storageService: StorageService,
     private readonly configService: ConfigService,
+    @InjectRepository(RefreshToken)
+    private readonly refreshTokenRepository: Repository<RefreshToken>,
+    private readonly dataSource: DataSource,
+    private readonly refreshTokenService: RefreshTokenService,
   ) {}
 
   async loginByPassword({
@@ -66,7 +83,11 @@ export class AuthService {
 
     const selectedRole = availableRoles.length === 1 ? availableRoles[0] : null;
     await this.loadSelectedRolePermissions(user, selectedRole);
-    return this.issueAccessToken(user, selectedRole);
+    return this.issueAccessToken(
+      user,
+      selectedRole,
+      await this.createRefreshToken(user.id, selectedRole),
+    );
   }
 
   async switchRole(
@@ -182,6 +203,7 @@ export class AuthService {
   private issueAccessToken(
     user: User,
     selectedRole: string | null,
+    refresh?: { refreshToken: string; refreshTokenExpiredAt: string },
   ): LoginOutput {
     const payload: TJWTPayload = {
       id: user.id,
@@ -193,7 +215,7 @@ export class AuthService {
     };
 
     const accessExpiresIn = Number(
-      this.configService.get('ACCESS_EXPIRES_IN_SECONDS') ?? 86400,
+      this.configService.get('ACCESS_EXPIRES_IN_SECONDS') ?? 900,
     );
     const accessToken = jwt.sign(
       payload,
@@ -214,7 +236,188 @@ export class AuthService {
       selectedRole,
       accessToken,
       accessTokenExpiredAt,
+      refreshToken: refresh?.refreshToken,
+      refreshTokenExpiredAt: refresh?.refreshTokenExpiredAt,
       avatarUrl,
     });
   }
+
+  async refresh({
+    refreshToken,
+    accessToken,
+  }: RefreshTokenInput): Promise<LoginOutput> {
+    const tokenHash = this.hashRefreshToken(refreshToken);
+    let reuseDetected = false;
+    let result: TRefreshResult | null = null;
+
+    await this.dataSource.transaction(async (manager) => {
+      const refreshTokenRepo = manager.getRepository(RefreshToken);
+      // Lock the row so concurrent refreshes with the same token are serialized.
+      const storedToken = await refreshTokenRepo
+        .createQueryBuilder('refresh_token')
+        .innerJoinAndSelect('refresh_token.user', 'user')
+        .where('refresh_token.token_hash = :tokenHash', { tokenHash })
+        .setLock('pessimistic_write', undefined, ['refresh_token'])
+        .getOne();
+
+      if (!storedToken) {
+        throw new UnauthorizedException('Refresh token is invalid');
+      }
+
+      const userId = storedToken.user.id;
+
+      if (storedToken.revokedAt || storedToken.replacedByTokenHash) {
+        // Reuse of a rotated/revoked token: revoke every session of the user.
+        await this.revokeAllForUser(userId, manager);
+        reuseDetected = true;
+        return;
+      }
+
+      if (storedToken.expiresAt.getTime() <= Date.now()) {
+        throw new UnauthorizedException('Refresh token is invalid');
+      }
+
+      // Soft-deleted users are excluded by default.
+      const fullUser = await manager.getRepository(User).findOne({
+        where: { id: userId },
+        relations: {
+          userRoles: { role: true },
+          avatarFile: true,
+        },
+      });
+      if (!fullUser || fullUser.isGuest) {
+        throw new UnauthorizedException('Refresh token is invalid');
+      }
+
+      const availableRoles = this.getAvailableRoles(fullUser);
+      if (!availableRoles.length) {
+        throw new ForbiddenException('User has no roles assigned');
+      }
+
+      const selectedRole = this.resolveRefreshSelectedRole(
+        accessToken,
+        fullUser.id,
+        storedToken.selectedRole,
+        availableRoles,
+      );
+      await this.loadSelectedRolePermissions(fullUser, selectedRole);
+
+      const newRefresh = await this.createRefreshToken(
+        fullUser.id,
+        selectedRole,
+        manager,
+      );
+      storedToken.revokedAt = new Date();
+      storedToken.replacedByTokenHash = this.hashRefreshToken(
+        newRefresh.refreshToken,
+      );
+      await refreshTokenRepo.save(storedToken);
+
+      result = { user: fullUser, selectedRole, refresh: newRefresh };
+    });
+
+    if (reuseDetected || !result) {
+      throw new UnauthorizedException('Refresh token is invalid');
+    }
+
+    const refreshed = result as TRefreshResult;
+    return this.issueAccessToken(
+      refreshed.user,
+      refreshed.selectedRole,
+      refreshed.refresh,
+    );
+  }
+
+  async logout({ refreshToken }: LogoutInput): Promise<void> {
+    // Idempotent: unknown or already revoked tokens are ignored.
+    await this.refreshTokenRepository.update(
+      { tokenHash: this.hashRefreshToken(refreshToken), revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
+  }
+
+  async revokeAllForUser(
+    userId: string,
+    manager?: EntityManager,
+  ): Promise<void> {
+    await this.refreshTokenService.revokeAllForUser(userId, manager);
+  }
+
+  private resolveRefreshSelectedRole(
+    accessToken: string | undefined,
+    userId: string,
+    storedRole: string | null,
+    availableRoles: string[],
+  ): string | null {
+    let candidate = storedRole;
+
+    if (accessToken) {
+      try {
+        const decoded = jwt.verify(
+          accessToken,
+          this.configService.get<string>('ACCESS_TOKEN_KEY') as string,
+          { ignoreExpiration: true },
+        ) as TJWTPayload;
+        if (decoded.id === userId) {
+          candidate = decoded.selectedRole;
+        }
+      } catch {
+        // Invalid access token: fall back to the role stored on the refresh token.
+      }
+    }
+
+    if (candidate && availableRoles.includes(candidate)) {
+      return candidate;
+    }
+
+    return availableRoles.length === 1 ? availableRoles[0] : null;
+  }
+
+  private async createRefreshToken(
+    userId: string,
+    selectedRole: string | null,
+    manager?: EntityManager,
+  ): Promise<{ refreshToken: string; refreshTokenExpiredAt: string }> {
+    const refreshTokenRepo = manager
+      ? manager.getRepository(RefreshToken)
+      : this.refreshTokenRepository;
+
+    // Opportunistic cleanup of this user's expired tokens.
+    await refreshTokenRepo.delete({
+      user: { id: userId },
+      expiresAt: LessThan(new Date()),
+    });
+
+    const refreshExpiresIn = Number(
+      this.configService.get('REFRESH_EXPIRES_IN_SECONDS') ?? 2592000,
+    );
+    const refreshToken = crypto.randomBytes(48).toString('base64url');
+    const expiresAt = dayjs().add(refreshExpiresIn, 'second');
+
+    await refreshTokenRepo.save(
+      refreshTokenRepo.create({
+        user: { id: userId } as User,
+        tokenHash: this.hashRefreshToken(refreshToken),
+        selectedRole,
+        expiresAt: expiresAt.toDate(),
+        revokedAt: null,
+        replacedByTokenHash: null,
+      }),
+    );
+
+    return {
+      refreshToken,
+      refreshTokenExpiredAt: expiresAt.toISOString(),
+    };
+  }
+
+  private hashRefreshToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
 }
+
+type TRefreshResult = {
+  user: User;
+  selectedRole: string | null;
+  refresh: { refreshToken: string; refreshTokenExpiredAt: string };
+};
