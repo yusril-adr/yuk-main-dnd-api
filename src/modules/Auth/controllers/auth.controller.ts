@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Patch,
   Post,
+  UseGuards,
   Query,
   Request,
 } from '@nestjs/common';
@@ -14,13 +15,15 @@ import * as wrapper from '@shared/utils/wrapper';
 import { Public } from '@shared/decorators/public.decorator';
 import { Permissions } from '@shared/decorators/permissions.decorator';
 import { PermissionEnum } from '@shared/enums/permission.enum';
-import type { TRequestUser } from '@shared/types/request.type';
+import type {
+  TRequestRefreshToken,
+  TRequestUser,
+} from '@shared/types/request.type';
+import { RefreshTokenGuard } from '@shared/guards/refresh-token.guard';
 import { LoginCommand } from '../commands/login/login.command';
 import { LoginInput } from '../commands/login/login.input';
 import { RefreshTokenCommand } from '../commands/refresh-token/refresh-token.command';
-import { RefreshTokenInput } from '../commands/refresh-token/refresh-token.input';
 import { LogoutCommand } from '../commands/logout/logout.command';
-import { LogoutInput } from '../commands/logout/logout.input';
 import { SwitchRoleCommand } from '../commands/switch-role/switch-role.command';
 import { SwitchRoleInput } from '../commands/switch-role/switch-role.input';
 import { RequestDmCommand } from '../commands/request-dm/request-dm.command';
@@ -57,10 +60,11 @@ export class AuthController {
 
   @Post('refresh')
   @Public()
+  @UseGuards(RefreshTokenGuard)
   @HttpCode(HttpStatus.OK)
-  async refresh(@Body() payload: RefreshTokenInput) {
+  async refresh(@Request() request: TRequestRefreshToken) {
     const output = await this.commandBus.execute(
-      new RefreshTokenCommand(payload),
+      new RefreshTokenCommand(request.refreshToken),
     );
     return wrapper.response({
       data: output,
@@ -70,9 +74,10 @@ export class AuthController {
 
   @Post('logout')
   @Public()
+  @UseGuards(RefreshTokenGuard)
   @HttpCode(HttpStatus.OK)
-  async logout(@Body() payload: LogoutInput) {
-    await this.commandBus.execute(new LogoutCommand(payload));
+  async logout(@Request() request: TRequestRefreshToken) {
+    await this.commandBus.execute(new LogoutCommand(request.refreshToken));
     return wrapper.response({
       message: 'Logout successfully',
     });

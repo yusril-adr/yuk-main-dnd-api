@@ -17,8 +17,6 @@ import {
   Repository,
 } from 'typeorm';
 import { RefreshToken } from '@entities/main/iam/refresh-token.entity';
-import { RefreshTokenInput } from '../commands/refresh-token/refresh-token.input';
-import { LogoutInput } from '../commands/logout/logout.input';
 import { RefreshTokenService } from './refresh-token.service';
 import { TJWTPayload } from '@shared/types/jwt-payload.type';
 import dayjs from '@shared/utils/dayjs';
@@ -84,11 +82,8 @@ export class AuthService {
 
     const selectedRole = availableRoles.length === 1 ? availableRoles[0] : null;
     await this.loadSelectedRolePermissions(user, selectedRole);
-    return this.issueAccessToken(
-      user,
-      selectedRole,
-      await this.createRefreshToken(user.id, selectedRole),
-    );
+    const refresh = await this.createRefreshToken(user.id, selectedRole);
+    return this.issueAccessToken(user, selectedRole, refresh, refresh.id);
   }
 
   async switchRole(
@@ -112,8 +107,25 @@ export class AuthService {
       throw new ForbiddenException('Role is not available for this user');
     }
 
+    if (currentUser.sessionId) {
+      // Persist the chosen role on this device's refresh token session only.
+      await this.refreshTokenRepository.update(
+        {
+          id: currentUser.sessionId,
+          user: { id: currentUser.id },
+          revokedAt: IsNull(),
+        },
+        { selectedRole: roleKey },
+      );
+    }
+
     await this.loadSelectedRolePermissions(user, roleKey);
-    return this.issueAccessToken(user, roleKey);
+    return this.issueAccessToken(
+      user,
+      roleKey,
+      undefined,
+      currentUser.sessionId,
+    );
   }
 
   async loginByAccessToken(token: string): Promise<GetMeOutput> {
@@ -205,6 +217,7 @@ export class AuthService {
     user: User,
     selectedRole: string | null,
     refresh?: { refreshToken: string; refreshTokenExpiredAt: string },
+    sessionId?: string,
   ): LoginOutput {
     const payload: TJWTPayload = {
       id: user.id,
@@ -213,6 +226,7 @@ export class AuthService {
       selectedRole,
       availableRoles: this.getAvailableRoles(user),
       permissions: this.getRolePermissions(user, selectedRole),
+      sessionId,
     };
 
     const accessExpiresIn = Number(
@@ -243,10 +257,7 @@ export class AuthService {
     });
   }
 
-  async refresh({
-    refreshToken,
-    accessToken,
-  }: RefreshTokenInput): Promise<LoginOutput> {
+  async refresh(refreshToken: string): Promise<LoginOutput> {
     const tokenHash = this.hashRefreshToken(refreshToken);
     let reuseDetected = false;
     let result: TRefreshResult | null = null;
@@ -295,12 +306,13 @@ export class AuthService {
         throw new ForbiddenException('User has no roles assigned');
       }
 
-      const selectedRole = this.resolveRefreshSelectedRole(
-        accessToken,
-        fullUser.id,
-        storedToken.selectedRole,
-        availableRoles,
-      );
+      const storedRole = storedToken.selectedRole;
+      const selectedRole =
+        storedRole && availableRoles.includes(storedRole)
+          ? storedRole
+          : availableRoles.length === 1
+            ? availableRoles[0]
+            : null;
       await this.loadSelectedRolePermissions(fullUser, selectedRole);
 
       const newRefresh = await this.createRefreshToken(
@@ -326,10 +338,11 @@ export class AuthService {
       refreshed.user,
       refreshed.selectedRole,
       refreshed.refresh,
+      refreshed.refresh.id,
     );
   }
 
-  async logout({ refreshToken }: LogoutInput): Promise<void> {
+  async logout(refreshToken: string): Promise<void> {
     // Idempotent: unknown or already revoked tokens are ignored.
     await this.refreshTokenRepository.update(
       { tokenHash: this.hashRefreshToken(refreshToken), revokedAt: IsNull() },
@@ -344,41 +357,15 @@ export class AuthService {
     await this.refreshTokenService.revokeAllForUser(userId, manager);
   }
 
-  private resolveRefreshSelectedRole(
-    accessToken: string | undefined,
-    userId: string,
-    storedRole: string | null,
-    availableRoles: string[],
-  ): string | null {
-    let candidate = storedRole;
-
-    if (accessToken) {
-      try {
-        const decoded = jwt.verify(
-          accessToken,
-          this.configService.get<string>('ACCESS_TOKEN_KEY') as string,
-          { ignoreExpiration: true },
-        ) as TJWTPayload;
-        if (decoded.id === userId) {
-          candidate = decoded.selectedRole;
-        }
-      } catch {
-        // Invalid access token: fall back to the role stored on the refresh token.
-      }
-    }
-
-    if (candidate && availableRoles.includes(candidate)) {
-      return candidate;
-    }
-
-    return availableRoles.length === 1 ? availableRoles[0] : null;
-  }
-
   private async createRefreshToken(
     userId: string,
     selectedRole: string | null,
     manager?: EntityManager,
-  ): Promise<{ refreshToken: string; refreshTokenExpiredAt: string }> {
+  ): Promise<{
+    id: string;
+    refreshToken: string;
+    refreshTokenExpiredAt: string;
+  }> {
     const refreshTokenRepo = manager
       ? manager.getRepository(RefreshToken)
       : this.refreshTokenRepository;
@@ -395,7 +382,7 @@ export class AuthService {
     const refreshToken = crypto.randomBytes(48).toString('base64url');
     const expiresAt = dayjs().add(refreshExpiresIn, 'second');
 
-    await refreshTokenRepo.save(
+    const savedRefreshToken = await refreshTokenRepo.save(
       refreshTokenRepo.create({
         user: { id: userId } as User,
         tokenHash: this.hashRefreshToken(refreshToken),
@@ -407,6 +394,7 @@ export class AuthService {
     );
 
     return {
+      id: savedRefreshToken.id,
       refreshToken,
       refreshTokenExpiredAt: expiresAt.toISOString(),
     };
@@ -433,5 +421,5 @@ export class AuthService {
 type TRefreshResult = {
   user: User;
   selectedRole: string | null;
-  refresh: { refreshToken: string; refreshTokenExpiredAt: string };
+  refresh: { id: string; refreshToken: string; refreshTokenExpiredAt: string };
 };

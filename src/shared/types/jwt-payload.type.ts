@@ -5,4 +5,5 @@ export type TJWTPayload = {
   selectedRole: string | null;
   availableRoles: string[];
   permissions: string[];
+  sessionId?: string;
 };
