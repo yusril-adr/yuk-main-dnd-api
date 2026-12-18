@@ -377,7 +377,7 @@ export class AuthService {
     });
 
     const refreshExpiresIn = Number(
-      this.configService.get('REFRESH_EXPIRES_IN_SECONDS') ?? 2592000,
+      this.configService.get('REFRESH_EXPIRES_IN_SECONDS') ?? 604800,
     );
     const refreshToken = crypto.randomBytes(48).toString('base64url');
     const expiresAt = dayjs().add(refreshExpiresIn, 'second');
