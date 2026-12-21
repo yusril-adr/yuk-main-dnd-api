@@ -3,6 +3,7 @@ import { BadRequestException, Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CqrsModule } from '@nestjs/cqrs';
+import { ScheduleModule } from '@nestjs/schedule';
 
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { snakeCase } from 'typeorm/util/StringUtils.js';
@@ -41,6 +42,7 @@ import { SchedulerModule } from '@modules/Scheduler/scheduler.module';
       }),
     }),
     CqrsModule.forRoot(),
+    ScheduleModule.forRoot(),
     ServeStaticModule.forRoot({
       rootPath: join(process.cwd(), 'public'),
       serveRoot: '/public',
