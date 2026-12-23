@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, IsNull, LessThan, Repository } from 'typeorm';
+import { EntityManager, IsNull, LessThan, Not, Repository } from 'typeorm';
 import { RefreshToken } from '@entities/main/iam/refresh-token.entity';
 
 @Injectable()
@@ -19,6 +19,13 @@ export class RefreshTokenService {
       : this.refreshTokenRepository;
     await refreshTokenRepo.update(
       { user: { id: userId }, revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
+  }
+
+  async revokeOthersForUser(userId: string, sessionId: string): Promise<void> {
+    await this.refreshTokenRepository.update(
+      { user: { id: userId }, id: Not(sessionId), revokedAt: IsNull() },
       { revokedAt: new Date() },
     );
   }
