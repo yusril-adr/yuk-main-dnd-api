@@ -40,6 +40,14 @@ export class UpdatePasswordHandler implements ICommandHandler<UpdatePasswordComm
       payload.newPassword,
     );
     await this.userRepository.save(userEntity);
-    await this.refreshTokenService.revokeAllForUser(userEntity.id);
+    if (currentUser.sessionId) {
+      // Keep the current device signed in; revoke only the other sessions.
+      await this.refreshTokenService.revokeOthersForUser(
+        userEntity.id,
+        currentUser.sessionId,
+      );
+    } else {
+      await this.refreshTokenService.revokeAllForUser(userEntity.id);
+    }
   }
 }
