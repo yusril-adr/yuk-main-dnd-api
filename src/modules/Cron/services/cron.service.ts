@@ -1,71 +1,31 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { RefreshTokenService } from '@modules/Auth/services/refresh-token.service';
-import { CronKeyEnum } from '../enums/cron-key.enum';
-
-export type TCronJobDefinition = {
-  key: CronKeyEnum;
-  name: string;
-  description: string;
-  cronExpression: string;
-  timeZone: string;
-  run: () => Promise<void>;
-};
-
-export type TCronJobInfo = Omit<TCronJobDefinition, 'run'> & {
-  nextRunAt: string | null;
-};
+import { CRON_JOBS } from '../constants/cron.constant';
+import type { ICronJob, TCronJobInfo } from '../types/cron-job.type';
 
 @Injectable()
 export class CronService {
-  private readonly logger = new Logger(CronService.name);
-  private readonly jobs: TCronJobDefinition[];
-
   constructor(
     private readonly schedulerRegistry: SchedulerRegistry,
-    private readonly refreshTokenService: RefreshTokenService,
-  ) {
-    // Register new cron jobs here; the key must match the @Cron name.
-    this.jobs = [
-      {
-        key: CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS,
-        name: 'Cleanup expired refresh tokens',
-        description:
-          'Delete expired refresh tokens. Revoked but unexpired tokens are kept.',
-        cronExpression: '0 3 * * *',
-        timeZone: 'Asia/Jakarta',
-        run: () => this.cleanupExpiredRefreshTokens(),
-      },
-    ];
-  }
+    @Inject(CRON_JOBS) private readonly jobs: ICronJob[],
+  ) {}
 
-  list(): TCronJobInfo[] {
+  listCrons(): TCronJobInfo[] {
     return this.jobs.map((job) => ({
-      key: job.key,
-      name: job.name,
-      description: job.description,
-      cronExpression: job.cronExpression,
-      timeZone: job.timeZone,
-      nextRunAt: this.getNextRunAt(job.key),
+      ...job.config,
+      nextRunAt: this.getNextRunAt(job.config.key),
     }));
   }
 
-  async run(key: string): Promise<void> {
-    const job = this.jobs.find((item) => item.key === key);
+  async runCron(key: string): Promise<void> {
+    const job = this.jobs.find((item) => item.config.key === key);
     if (!job) {
       throw new NotFoundException('Cron job not found');
     }
     await job.run();
   }
 
-  private async cleanupExpiredRefreshTokens(): Promise<void> {
-    const deletedCount = await this.refreshTokenService.deleteExpired();
-    this.logger.log(
-      `Cleanup expired refresh tokens successfully: ${deletedCount} deleted`,
-    );
-  }
-
-  private getNextRunAt(key: CronKeyEnum): string | null {
+  private getNextRunAt(key: string): string | null {
     try {
       return this.schedulerRegistry.getCronJob(key).nextDate().toISO();
     } catch {

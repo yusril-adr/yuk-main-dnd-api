@@ -1,4 +1,4 @@
-import type { TCronJobInfo } from '../../../services/cron.service';
+import type { TCronJobInfo } from '../../../types/cron-job.type';
 import type { CronKeyEnum } from '../../../enums/cron-key.enum';
 
 export class ListCronsItemOutput {

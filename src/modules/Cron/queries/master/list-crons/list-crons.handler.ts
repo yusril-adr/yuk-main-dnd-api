@@ -11,6 +11,6 @@ export class ListCronsHandler implements IQueryHandler<
   constructor(private readonly cronService: CronService) {}
 
   async execute(): Promise<ListCronsOutput> {
-    return new ListCronsOutput(this.cronService.list());
+    return new ListCronsOutput(this.cronService.listCrons());
   }
 }

@@ -7,7 +7,7 @@ export class RunCronHandler implements ICommandHandler<RunCronCommand, null> {
   constructor(private readonly cronService: CronService) {}
 
   async execute(command: RunCronCommand): Promise<null> {
-    await this.cronService.run(command.key);
+    await this.cronService.runCron(command.key);
     return null;
   }
 }
