@@ -27,7 +27,9 @@
       "goods:update",
       "goods:delete",
       "points:create",
-      "points:view"
+      "points:view",
+      "crons:view",
+      "crons:run"
     ]
   },
   {
@@ -59,7 +61,9 @@
       "goods:update",
       "goods:delete",
       "points:create",
-      "points:view"
+      "points:view",
+      "crons:view",
+      "crons:run"
     ]
   },
   {

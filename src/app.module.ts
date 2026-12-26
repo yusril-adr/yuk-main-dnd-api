@@ -28,6 +28,7 @@ import { StoryModule } from '@modules/Story/story.module';
 import { FileModule } from '@modules/File/file.module';
 import { GlobalModule } from '@modules/Global/global.module';
 import { SchedulerModule } from '@modules/Scheduler/scheduler.module';
+import { CronModule } from '@modules/Cron/cron.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { SchedulerModule } from '@modules/Scheduler/scheduler.module';
     StoryModule,
     EventModule,
     SchedulerModule,
+    CronModule,
     FileModule,
   ],
   providers: [

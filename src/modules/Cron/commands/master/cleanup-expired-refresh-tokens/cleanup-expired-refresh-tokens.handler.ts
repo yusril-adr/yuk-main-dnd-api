@@ -1,14 +1,14 @@
 import { Logger } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { RefreshTokenService } from '../../../services/refresh-token.service';
-import { CleanupRefreshTokensCommand } from './cleanup-refresh-tokens.command';
+import { RefreshTokenService } from '@modules/Auth/services/refresh-token.service';
+import { CleanupExpiredRefreshTokensCommand } from './cleanup-expired-refresh-tokens.command';
 
-@CommandHandler(CleanupRefreshTokensCommand)
-export class CleanupRefreshTokensHandler implements ICommandHandler<
-  CleanupRefreshTokensCommand,
+@CommandHandler(CleanupExpiredRefreshTokensCommand)
+export class CleanupExpiredRefreshTokensHandler implements ICommandHandler<
+  CleanupExpiredRefreshTokensCommand,
   null
 > {
-  private readonly logger = new Logger(CleanupRefreshTokensHandler.name);
+  private readonly logger = new Logger(CleanupExpiredRefreshTokensHandler.name);
 
   constructor(private readonly refreshTokenService: RefreshTokenService) {}
 
