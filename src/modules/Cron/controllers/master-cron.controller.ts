@@ -1,16 +1,8 @@
-import {
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Post,
-} from '@nestjs/common';
-import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import { Controller, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { CommandBus } from '@nestjs/cqrs';
 import * as wrapper from '@shared/utils/wrapper';
 import { Permissions } from '@shared/decorators/permissions.decorator';
 import { PermissionEnum } from '@shared/enums/permission.enum';
-import { ListCronsQuery } from '../queries/master/list-crons/list-crons.query';
 import { RunCronCommand } from '../commands/master/run-cron/run-cron.command';
 
 @Controller({
@@ -18,20 +10,7 @@ import { RunCronCommand } from '../commands/master/run-cron/run-cron.command';
   version: '1',
 })
 export class MasterCronController {
-  constructor(
-    private readonly commandBus: CommandBus,
-    private readonly queryBus: QueryBus,
-  ) {}
-
-  @Get()
-  @Permissions([PermissionEnum.CRONS_VIEW])
-  async list() {
-    const output = await this.queryBus.execute(new ListCronsQuery());
-    return wrapper.response({
-      data: output.data,
-      message: 'Crons retrieved successfully',
-    });
-  }
+  constructor(private readonly commandBus: CommandBus) {}
 
   @Post(':key/run')
   @Permissions([PermissionEnum.CRONS_RUN])
