@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { RefreshTokenService } from '../services/refresh-token.service';
+import { RefreshTokenService } from '@modules/Auth/services/refresh-token.service';
 
 @Injectable()
 export class RefreshTokenCleanupScheduler {
