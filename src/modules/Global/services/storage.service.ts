@@ -79,26 +79,24 @@ export class StorageService {
       return;
     }
 
-    const pathsByBucket = new Map<string, string[]>();
+    const filesByDriver = new Map<FileDriverEnum, FileEntity[]>();
 
     for (const file of files) {
-      switch (file.driver) {
-        case FileDriverEnum.SUPABASE:
-          break;
-        case FileDriverEnum.LOCAL:
-        default:
-          throw this.unsupportedDriverError(file.driver);
-      }
-
-      const paths = pathsByBucket.get(file.bucket) ?? [];
-      paths.push(file.path);
-      pathsByBucket.set(file.bucket, paths);
+      const group = filesByDriver.get(file.driver) ?? [];
+      group.push(file);
+      filesByDriver.set(file.driver, group);
     }
 
     await Promise.all(
-      [...pathsByBucket.entries()].map(([bucket, paths]) =>
-        this.supabaseStorageIntegration.deleteMany(bucket, paths),
-      ),
+      [...filesByDriver.entries()].map(([driver, driverFiles]) => {
+        switch (driver) {
+          case FileDriverEnum.SUPABASE:
+            return this.deleteManyFromSupabase(driverFiles);
+          case FileDriverEnum.LOCAL:
+          default:
+            throw this.unsupportedDriverError(driver);
+        }
+      }),
     );
   }
 
@@ -145,6 +143,22 @@ export class StorageService {
       default:
         throw this.unsupportedDriverError(file.driver);
     }
+  }
+
+  private async deleteManyFromSupabase(files: FileEntity[]): Promise<void> {
+    const pathsByBucket = new Map<string, string[]>();
+
+    for (const file of files) {
+      const paths = pathsByBucket.get(file.bucket) ?? [];
+      paths.push(file.path);
+      pathsByBucket.set(file.bucket, paths);
+    }
+
+    await Promise.all(
+      [...pathsByBucket.entries()].map(([bucket, paths]) =>
+        this.supabaseStorageIntegration.deleteMany(bucket, paths),
+      ),
+    );
   }
 
   private getConfiguredDriver(): FileDriverEnum {
