@@ -46,4 +46,14 @@ export class MasterCronController {
       message: 'Cleanup files queued',
     });
   }
+
+  @Post(CronKeyEnum.HOUSEKEEPING)
+  @Permissions([PermissionEnum.CRONS_RUN])
+  @HttpCode(HttpStatus.OK)
+  async housekeeping() {
+    await this.queueService.enqueue(CronKeyEnum.HOUSEKEEPING);
+    return wrapper.response({
+      message: 'Housekeeping queued',
+    });
+  }
 }
