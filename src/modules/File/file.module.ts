@@ -5,6 +5,7 @@ import { File as FileEntity } from '@entities/main/file.entity';
 import { FileController } from './controllers/file.controller';
 import { FileRepository } from './repositories/file.repository';
 import { FilePurposeService } from './services/file-purpose.service';
+import { FileCleanupService } from './services/file-cleanup.service';
 import { UploadFileHandler } from './commands/upload-file/upload-file.handler';
 import { RemoveFileHandler } from './commands/remove-file/remove-file.handler';
 import { GetDownloadUrlHandler } from './queries/get-download-url/get-download-url.handler';
@@ -18,9 +19,10 @@ const queryHandlers = [GetDownloadUrlHandler];
   providers: [
     FileRepository,
     FilePurposeService,
+    FileCleanupService,
     ...commandHandlers,
     ...queryHandlers,
   ],
-  exports: [FileRepository],
+  exports: [FileRepository, FileCleanupService],
 })
 export class FileModule {}

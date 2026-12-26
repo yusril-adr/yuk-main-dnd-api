@@ -74,6 +74,32 @@ export class StorageService {
     }
   }
 
+  async deleteMany(files: FileEntity[]): Promise<void> {
+    if (files.length === 0) {
+      return;
+    }
+
+    const filesByDriver = new Map<FileDriverEnum, FileEntity[]>();
+
+    for (const file of files) {
+      const group = filesByDriver.get(file.driver) ?? [];
+      group.push(file);
+      filesByDriver.set(file.driver, group);
+    }
+
+    await Promise.all(
+      [...filesByDriver.entries()].map(([driver, driverFiles]) => {
+        switch (driver) {
+          case FileDriverEnum.SUPABASE:
+            return this.deleteManyFromSupabase(driverFiles);
+          case FileDriverEnum.LOCAL:
+          default:
+            throw this.unsupportedDriverError(driver);
+        }
+      }),
+    );
+  }
+
   async move(
     file: FileEntity,
     destination: TStorageMoveOptions,
@@ -117,6 +143,22 @@ export class StorageService {
       default:
         throw this.unsupportedDriverError(file.driver);
     }
+  }
+
+  private async deleteManyFromSupabase(files: FileEntity[]): Promise<void> {
+    const pathsByBucket = new Map<string, string[]>();
+
+    for (const file of files) {
+      const paths = pathsByBucket.get(file.bucket) ?? [];
+      paths.push(file.path);
+      pathsByBucket.set(file.bucket, paths);
+    }
+
+    await Promise.all(
+      [...pathsByBucket.entries()].map(([bucket, paths]) =>
+        this.supabaseStorageIntegration.deleteMany(bucket, paths),
+      ),
+    );
   }
 
   private getConfiguredDriver(): FileDriverEnum {

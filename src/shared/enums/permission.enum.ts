@@ -45,4 +45,8 @@ export enum PermissionEnum {
   // Points
   POINTS_CREATE = 'points:create',
   POINTS_VIEW = 'points:view',
+
+  // Crons
+  CRONS_VIEW = 'crons:view',
+  CRONS_RUN = 'crons:run',
 }
