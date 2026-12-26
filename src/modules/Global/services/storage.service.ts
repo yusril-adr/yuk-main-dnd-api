@@ -74,6 +74,34 @@ export class StorageService {
     }
   }
 
+  async deleteMany(files: FileEntity[]): Promise<void> {
+    if (files.length === 0) {
+      return;
+    }
+
+    const pathsByBucket = new Map<string, string[]>();
+
+    for (const file of files) {
+      switch (file.driver) {
+        case FileDriverEnum.SUPABASE:
+          break;
+        case FileDriverEnum.LOCAL:
+        default:
+          throw this.unsupportedDriverError(file.driver);
+      }
+
+      const paths = pathsByBucket.get(file.bucket) ?? [];
+      paths.push(file.path);
+      pathsByBucket.set(file.bucket, paths);
+    }
+
+    await Promise.all(
+      [...pathsByBucket.entries()].map(([bucket, paths]) =>
+        this.supabaseStorageIntegration.deleteMany(bucket, paths),
+      ),
+    );
+  }
+
   async move(
     file: FileEntity,
     destination: TStorageMoveOptions,

@@ -92,6 +92,35 @@ export class SupabaseStorageIntegration {
     }
   }
 
+  async deleteMany(bucket: string, paths: string[]): Promise<void> {
+    if (paths.length === 0) {
+      return;
+    }
+
+    this.validateBucket(bucket);
+    paths.forEach((path) => this.validatePath(path));
+
+    const client = this.supabaseClientIntegration.getClient();
+    const chunkSize = 100;
+    const chunks: string[][] = [];
+
+    for (let index = 0; index < paths.length; index += chunkSize) {
+      chunks.push(paths.slice(index, index + chunkSize));
+    }
+
+    const results = await Promise.all(
+      chunks.map((chunk) => client.storage.from(bucket).remove(chunk)),
+    );
+
+    const failed = results.find((result) => result.error);
+    if (failed) {
+      throw new ServiceUnavailableException(
+        'File storage is temporarily unavailable. Please try again later.',
+        { cause: failed.error },
+      );
+    }
+  }
+
   async move(
     bucket: string,
     sourcePath: string,

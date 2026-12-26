@@ -6,6 +6,7 @@ import { PermissionEnum } from '@shared/enums/permission.enum';
 import { CronKeyEnum } from '../enums/cron-key.enum';
 import { ListCronsQuery } from '../queries/master/list-crons/list-crons.query';
 import { CleanupExpiredRefreshTokensCommand } from '../commands/master/cleanup-expired-refresh-tokens/cleanup-expired-refresh-tokens.command';
+import { CleanupFilesCommand } from '../commands/master/cleanup-files/cleanup-files.command';
 
 @Controller({
   path: 'master/crons',
@@ -34,6 +35,16 @@ export class MasterCronController {
     await this.commandBus.execute(new CleanupExpiredRefreshTokensCommand());
     return wrapper.response({
       message: 'Cleanup expired refresh tokens successfully',
+    });
+  }
+
+  @Post(CronKeyEnum.CLEANUP_FILES)
+  @Permissions([PermissionEnum.CRONS_RUN])
+  @HttpCode(HttpStatus.OK)
+  async cleanupFiles() {
+    await this.commandBus.execute(new CleanupFilesCommand());
+    return wrapper.response({
+      message: 'Cleanup files successfully',
     });
   }
 }
