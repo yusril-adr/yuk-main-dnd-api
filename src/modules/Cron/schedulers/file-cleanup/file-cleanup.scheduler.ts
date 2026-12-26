@@ -1,14 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CommandBus } from '@nestjs/cqrs';
 import { Cron } from '@nestjs/schedule';
-import { CleanupFilesCommand } from '../../commands/master/cleanup-files/cleanup-files.command';
+import { QueueService } from '@modules/Global/services/queue.service';
+import { CronKeyEnum } from '../../enums/cron-key.enum';
 import { FILE_CLEANUP_CRON_CONFIG } from './file-cleanup.config';
 
 @Injectable()
 export class FileCleanupScheduler {
   private readonly logger = new Logger(FileCleanupScheduler.name);
 
-  constructor(private readonly commandBus: CommandBus) {}
+  constructor(private readonly queueService: QueueService) {}
 
   @Cron(FILE_CLEANUP_CRON_CONFIG.cronExpression, {
     name: FILE_CLEANUP_CRON_CONFIG.key,
@@ -16,7 +16,11 @@ export class FileCleanupScheduler {
   })
   async handleCron(): Promise<void> {
     try {
-      await this.commandBus.execute(new CleanupFilesCommand());
+      await this.queueService.enqueue(
+        CronKeyEnum.CLEANUP_FILES,
+        {},
+        { singletonKey: CronKeyEnum.CLEANUP_FILES },
+      );
     } catch (error) {
       this.logger.error('Failed to cleanup files', error);
     }

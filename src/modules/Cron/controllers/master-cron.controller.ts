@@ -1,12 +1,11 @@
 import { Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import { QueryBus } from '@nestjs/cqrs';
+import { QueueService } from '@modules/Global/services/queue.service';
 import * as wrapper from '@shared/utils/wrapper';
 import { Permissions } from '@shared/decorators/permissions.decorator';
 import { PermissionEnum } from '@shared/enums/permission.enum';
 import { CronKeyEnum } from '../enums/cron-key.enum';
 import { ListCronsQuery } from '../queries/master/list-crons/list-crons.query';
-import { CleanupExpiredRefreshTokensCommand } from '../commands/master/cleanup-expired-refresh-tokens/cleanup-expired-refresh-tokens.command';
-import { CleanupFilesCommand } from '../commands/master/cleanup-files/cleanup-files.command';
 
 @Controller({
   path: 'master/crons',
@@ -14,8 +13,8 @@ import { CleanupFilesCommand } from '../commands/master/cleanup-files/cleanup-fi
 })
 export class MasterCronController {
   constructor(
-    private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
+    private readonly queueService: QueueService,
   ) {}
 
   @Get()
@@ -32,9 +31,13 @@ export class MasterCronController {
   @Permissions([PermissionEnum.CRONS_RUN])
   @HttpCode(HttpStatus.OK)
   async cleanupExpiredRefreshTokens() {
-    await this.commandBus.execute(new CleanupExpiredRefreshTokensCommand());
+    await this.queueService.enqueue(
+      CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS,
+      {},
+      { singletonKey: CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS },
+    );
     return wrapper.response({
-      message: 'Cleanup expired refresh tokens successfully',
+      message: 'Cleanup expired refresh tokens queued',
     });
   }
 
@@ -42,9 +45,13 @@ export class MasterCronController {
   @Permissions([PermissionEnum.CRONS_RUN])
   @HttpCode(HttpStatus.OK)
   async cleanupFiles() {
-    await this.commandBus.execute(new CleanupFilesCommand());
+    await this.queueService.enqueue(
+      CronKeyEnum.CLEANUP_FILES,
+      {},
+      { singletonKey: CronKeyEnum.CLEANUP_FILES },
+    );
     return wrapper.response({
-      message: 'Cleanup files successfully',
+      message: 'Cleanup files queued',
     });
   }
 }
