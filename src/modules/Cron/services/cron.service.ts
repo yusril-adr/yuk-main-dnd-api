@@ -1,9 +1,10 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { RefreshTokenService } from '@modules/Auth/services/refresh-token.service';
+import { CronKeyEnum } from '../enums/cron-key.enum';
 
 export type TCronJobDefinition = {
-  key: string;
+  key: CronKeyEnum;
   name: string;
   description: string;
   cronExpression: string;
@@ -27,7 +28,7 @@ export class CronService {
     // Register new cron jobs here; the key must match the @Cron name.
     this.jobs = [
       {
-        key: 'cleanup-expired-refresh-tokens',
+        key: CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS,
         name: 'Cleanup expired refresh tokens',
         description:
           'Delete expired refresh tokens. Revoked but unexpired tokens are kept.',
@@ -64,7 +65,7 @@ export class CronService {
     );
   }
 
-  private getNextRunAt(key: string): string | null {
+  private getNextRunAt(key: CronKeyEnum): string | null {
     try {
       return this.schedulerRegistry.getCronJob(key).nextDate().toISO();
     } catch {

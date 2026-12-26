@@ -1,7 +1,8 @@
 import type { TCronJobInfo } from '../../../services/cron.service';
+import type { CronKeyEnum } from '../../../enums/cron-key.enum';
 
 export class ListCronsItemOutput {
-  key: string;
+  key: CronKeyEnum;
   name: string;
   description: string;
   cronExpression: string;

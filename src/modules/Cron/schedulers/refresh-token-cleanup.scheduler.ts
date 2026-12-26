@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { RefreshTokenService } from '@modules/Auth/services/refresh-token.service';
+import { CronKeyEnum } from '../enums/cron-key.enum';
 
 @Injectable()
 export class RefreshTokenCleanupScheduler {
@@ -9,7 +10,7 @@ export class RefreshTokenCleanupScheduler {
   constructor(private readonly refreshTokenService: RefreshTokenService) {}
 
   @Cron('0 3 * * *', {
-    name: 'cleanup-expired-refresh-tokens',
+    name: CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS,
     timeZone: 'Asia/Jakarta',
   })
   async handleCron(): Promise<void> {
