@@ -131,22 +131,24 @@ src/
 │       ├── commands/[<scope>/]<action>/
 │       │   ├── <action>.command.ts
 │       │   ├── <action>.handler.ts
-│       │   └── <action>.input.ts
+│       │   ├── [<action>.input.ts]
+│       │   └── [<action>.output.ts]
 │       ├── queries/[<scope>/]<action>/
 │       │   ├── <action>.query.ts
 │       │   ├── <action>.handler.ts
-│       │   ├── <action>.input.ts
+│       │   ├── [<action>.input.ts]
 │       │   └── <action>.output.ts
+│       ├── schedulers/<job>/    # <job>.config.ts, <job>.scheduler.ts
 │       ├── events/
 │       ├── repositories/        # <entity>.repository.ts
-│       ├── services/            # <module>.service.ts
-│       └── enums/ · types/ · utils/
+│       ├── services/            # <name>.service.ts
+│       └── constants/ · enums/ · types/ · utils/
 └── shared/
     ├── decorators/ · guards/ · filters/ · interceptors/ · strategies/
     ├── dtos/entities/<domain>/  # <entity>.entity.dto.ts
     ├── dtos/params/
     ├── enums/ · types/ · utils/
-    └── libs/<vendor>/           # third-party integrations
+    └── libs/<vendor>/           # third-party & driver integrations (supabase, queue)
 migrations/<datasource>/         # schema migrations
 seeders/<datasource>/            # <name>.seed.ts + datas/<name>.json
 docs/                            # db.dbml, assets
