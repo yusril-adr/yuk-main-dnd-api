@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import type {
-  TQueueEnqueueOptions,
+  TQueueDriverEnqueueOptions,
   TQueueJobHandler,
   TQueueJobHandlers,
 } from '@modules/Global/types/queue-options.type';
@@ -23,7 +23,7 @@ export class MemoryQueueIntegration {
   enqueue<TPayload = Record<string, unknown>>(
     jobName: string,
     payload?: TPayload,
-    options?: TQueueEnqueueOptions,
+    options?: TQueueDriverEnqueueOptions,
   ): void {
     const singletonKey = options?.singletonKey
       ? `${jobName}:${options.singletonKey}`

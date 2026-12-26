@@ -16,11 +16,7 @@ export class FileCleanupScheduler {
   })
   async handleCron(): Promise<void> {
     try {
-      await this.queueService.enqueue(
-        CronKeyEnum.CLEANUP_FILES,
-        {},
-        { singletonKey: CronKeyEnum.CLEANUP_FILES },
-      );
+      await this.queueService.enqueue(CronKeyEnum.CLEANUP_FILES);
     } catch (error) {
       this.logger.error('Failed to cleanup files', error);
     }

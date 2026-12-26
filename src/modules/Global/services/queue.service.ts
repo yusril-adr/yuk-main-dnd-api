@@ -10,6 +10,7 @@ import { MemoryQueueIntegration } from '@shared/libs/queue/memory-queue.integrat
 import { PgBossQueueIntegration } from '@shared/libs/queue/pgboss-queue.integration';
 import { BullMqQueueIntegration } from '@shared/libs/queue/bullmq-queue.integration';
 import type {
+  TQueueDriverEnqueueOptions,
   TQueueEnqueueOptions,
   TQueueJobHandler,
   TQueueJobHandlers,
@@ -83,15 +84,31 @@ export class QueueService implements OnApplicationBootstrap, OnModuleDestroy {
     payload?: TPayload,
     options?: TQueueEnqueueOptions,
   ): Promise<void> {
+    const resolvedOptions: TQueueDriverEnqueueOptions = {
+      retryLimit: options?.retryLimit,
+      singletonKey:
+        options?.singletonKey === undefined
+          ? jobName
+          : (options.singletonKey ?? undefined),
+    };
+
     switch (this.driver) {
       case QueueDriverEnum.MEMORY:
-        this.memoryQueueIntegration.enqueue(jobName, payload, options);
+        this.memoryQueueIntegration.enqueue(jobName, payload, resolvedOptions);
         return;
       case QueueDriverEnum.PG_BOSS:
-        await this.pgBossQueueIntegration.enqueue(jobName, payload, options);
+        await this.pgBossQueueIntegration.enqueue(
+          jobName,
+          payload,
+          resolvedOptions,
+        );
         return;
       case QueueDriverEnum.BULLMQ:
-        await this.bullMqQueueIntegration.enqueue(jobName, payload, options);
+        await this.bullMqQueueIntegration.enqueue(
+          jobName,
+          payload,
+          resolvedOptions,
+        );
         return;
       default:
         throw new InternalServerErrorException('Queue is not started');

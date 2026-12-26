@@ -18,8 +18,6 @@ export class RefreshTokenCleanupScheduler {
     try {
       await this.queueService.enqueue(
         CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS,
-        {},
-        { singletonKey: CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS },
       );
     } catch (error) {
       this.logger.error('Failed to cleanup expired refresh tokens', error);

@@ -4,7 +4,7 @@ import { Queue, Worker } from 'bullmq';
 import type { RedisOptions } from 'bullmq';
 import * as Sentry from '@sentry/nestjs';
 import type {
-  TQueueEnqueueOptions,
+  TQueueDriverEnqueueOptions,
   TQueueJobHandlers,
 } from '@modules/Global/types/queue-options.type';
 
@@ -58,7 +58,7 @@ export class BullMqQueueIntegration {
   async enqueue<TPayload = Record<string, unknown>>(
     jobName: string,
     payload?: TPayload,
-    options?: TQueueEnqueueOptions,
+    options?: TQueueDriverEnqueueOptions,
   ): Promise<void> {
     if (!this.queue) {
       throw new Error('BullMQ queue is not started');

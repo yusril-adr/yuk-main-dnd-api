@@ -31,11 +31,7 @@ export class MasterCronController {
   @Permissions([PermissionEnum.CRONS_RUN])
   @HttpCode(HttpStatus.OK)
   async cleanupExpiredRefreshTokens() {
-    await this.queueService.enqueue(
-      CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS,
-      {},
-      { singletonKey: CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS },
-    );
+    await this.queueService.enqueue(CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS);
     return wrapper.response({
       message: 'Cleanup expired refresh tokens queued',
     });
@@ -45,11 +41,7 @@ export class MasterCronController {
   @Permissions([PermissionEnum.CRONS_RUN])
   @HttpCode(HttpStatus.OK)
   async cleanupFiles() {
-    await this.queueService.enqueue(
-      CronKeyEnum.CLEANUP_FILES,
-      {},
-      { singletonKey: CronKeyEnum.CLEANUP_FILES },
-    );
+    await this.queueService.enqueue(CronKeyEnum.CLEANUP_FILES);
     return wrapper.response({
       message: 'Cleanup files queued',
     });

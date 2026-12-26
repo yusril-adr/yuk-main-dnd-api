@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PgBoss } from 'pg-boss';
 import * as Sentry from '@sentry/nestjs';
 import type {
-  TQueueEnqueueOptions,
+  TQueueDriverEnqueueOptions,
   TQueueJobHandlers,
 } from '@modules/Global/types/queue-options.type';
 
@@ -61,7 +61,7 @@ export class PgBossQueueIntegration {
   async enqueue<TPayload = Record<string, unknown>>(
     jobName: string,
     payload?: TPayload,
-    options?: TQueueEnqueueOptions,
+    options?: TQueueDriverEnqueueOptions,
   ): Promise<void> {
     if (!this.boss) {
       throw new Error('pg-boss queue is not started');
