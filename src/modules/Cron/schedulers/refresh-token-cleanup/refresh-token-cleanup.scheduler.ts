@@ -1,16 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { CommandBus } from '@nestjs/cqrs';
 import { Cron } from '@nestjs/schedule';
-import { RefreshTokenService } from '@modules/Auth/services/refresh-token.service';
-import type { ICronJob } from '../../types/cron-job.type';
+import { CleanupExpiredRefreshTokensCommand } from '../../commands/master/cleanup-expired-refresh-tokens/cleanup-expired-refresh-tokens.command';
 import { REFRESH_TOKEN_CLEANUP_CRON_CONFIG } from './refresh-token-cleanup.config';
 
 @Injectable()
-export class RefreshTokenCleanupScheduler implements ICronJob {
+export class RefreshTokenCleanupScheduler {
   private readonly logger = new Logger(RefreshTokenCleanupScheduler.name);
 
-  readonly config = REFRESH_TOKEN_CLEANUP_CRON_CONFIG;
-
-  constructor(private readonly refreshTokenService: RefreshTokenService) {}
+  constructor(private readonly commandBus: CommandBus) {}
 
   @Cron(REFRESH_TOKEN_CLEANUP_CRON_CONFIG.cronExpression, {
     name: REFRESH_TOKEN_CLEANUP_CRON_CONFIG.key,
@@ -18,16 +16,9 @@ export class RefreshTokenCleanupScheduler implements ICronJob {
   })
   async handleCron(): Promise<void> {
     try {
-      await this.run();
+      await this.commandBus.execute(new CleanupExpiredRefreshTokensCommand());
     } catch (error) {
       this.logger.error('Failed to cleanup expired refresh tokens', error);
     }
-  }
-
-  async run(): Promise<void> {
-    const deletedCount = await this.refreshTokenService.deleteExpired();
-    this.logger.log(
-      `Cleanup expired refresh tokens successfully: ${deletedCount} deleted`,
-    );
   }
 }
