@@ -1,14 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CommandBus } from '@nestjs/cqrs';
 import { Cron } from '@nestjs/schedule';
-import { CleanupExpiredRefreshTokensCommand } from '../../commands/master/cleanup-expired-refresh-tokens/cleanup-expired-refresh-tokens.command';
+import { QueueService } from '@modules/Global/services/queue.service';
+import { CronKeyEnum } from '../../enums/cron-key.enum';
 import { REFRESH_TOKEN_CLEANUP_CRON_CONFIG } from './refresh-token-cleanup.config';
 
 @Injectable()
 export class RefreshTokenCleanupScheduler {
   private readonly logger = new Logger(RefreshTokenCleanupScheduler.name);
 
-  constructor(private readonly commandBus: CommandBus) {}
+  constructor(private readonly queueService: QueueService) {}
 
   @Cron(REFRESH_TOKEN_CLEANUP_CRON_CONFIG.cronExpression, {
     name: REFRESH_TOKEN_CLEANUP_CRON_CONFIG.key,
@@ -16,7 +16,9 @@ export class RefreshTokenCleanupScheduler {
   })
   async handleCron(): Promise<void> {
     try {
-      await this.commandBus.execute(new CleanupExpiredRefreshTokensCommand());
+      await this.queueService.enqueue(
+        CronKeyEnum.CLEANUP_EXPIRED_REFRESH_TOKENS,
+      );
     } catch (error) {
       this.logger.error('Failed to cleanup expired refresh tokens', error);
     }

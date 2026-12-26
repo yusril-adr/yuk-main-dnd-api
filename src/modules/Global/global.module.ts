@@ -6,6 +6,10 @@ import { UserAvatarPathService } from './services/user-avatar-path.service';
 import { EventBannerPathService } from './services/event-banner-path.service';
 import { StoryBannerPathService } from './services/story-banner-path.service';
 import { AppConfigService } from './services/app-config.service';
+import { QueueService } from './services/queue.service';
+import { MemoryQueueIntegration } from '@shared/libs/queue/memory-queue.integration';
+import { PgBossQueueIntegration } from '@shared/libs/queue/pgboss-queue.integration';
+import { BullMqQueueIntegration } from '@shared/libs/queue/bullmq-queue.integration';
 
 @Global()
 @Module({
@@ -17,6 +21,10 @@ import { AppConfigService } from './services/app-config.service';
     StoryBannerPathService,
     EventBannerPathService,
     AppConfigService,
+    QueueService,
+    MemoryQueueIntegration,
+    PgBossQueueIntegration,
+    BullMqQueueIntegration,
   ],
   exports: [
     StorageService,
@@ -26,6 +34,7 @@ import { AppConfigService } from './services/app-config.service';
     StoryBannerPathService,
     EventBannerPathService,
     AppConfigService,
+    QueueService,
   ],
 })
 export class GlobalModule {}
